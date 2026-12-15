@@ -748,6 +748,9 @@ impl Window {
         match default {
             FrameworkDefault::Focus { node, source } => self.move_focus(node, source, timestamp),
             FrameworkDefault::Activate(node) => {
+                if matches!(event, SurfaceEvent::Key { .. }) {
+                    self.move_focus(Some(node), zgui_input::FocusSource::Keyboard, timestamp);
+                }
                 self.synthesize_pointer(
                     zgui_view_dom::id::to_view(node),
                     EventKind::Click,

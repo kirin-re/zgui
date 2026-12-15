@@ -126,3 +126,65 @@ fn a_listener_runs_inside_the_installed_poll_context() {
     );
     app.shut_down();
 }
+
+#[test]
+fn activating_a_pointer_focused_control_with_space_or_enter_shows_the_focus_ring() {
+    use zgui_vocab::{KeyCode, KeyEvent, KeyState, NamedKey, PhysicalKey, UiState};
+
+    let clicks = Rc::new(Cell::new(0_u32));
+    let counted = Rc::clone(&clicks);
+    let node_ref = zgui_view::NodeRef::new();
+    let mut app = support::app(
+        "control { display: block; width: 400px; height: 300px }",
+        move |cx: &mut BuildCx<'_>| {
+            let counted = Rc::clone(&counted);
+            Box::new(
+                zgui_elements::control()
+                    .node_ref(node_ref)
+                    .class("root")
+                    .tabindex(zgui_elements::Focus::Sequential)
+                    .on(zgui_view::events::CLICK, move |_| {
+                        counted.set(counted.get() + 1);
+                    })
+                    .into_view()
+                    .build(cx),
+            )
+        },
+    );
+
+    app.settle(4);
+    app.deliver_to_first(click_at(PointerAction::Moved));
+    app.deliver_to_first(click_at(PointerAction::Pressed));
+    app.deliver_to_first(click_at(PointerAction::Released));
+    app.settle(4);
+    assert_eq!(clicks.get(), 1);
+
+    let control_state = |app: &zgui_platform_headless::Harness<zgui_runtime::Runtime>| {
+        let id = node_ref.get().expect("the control is mounted");
+        let key = zgui_view_dom::id::to_document(id).expect("the node belongs to a document");
+        let window = &app.app().windows()[0];
+        let doc = window.document().borrow();
+        let index = doc.store().index_of(key).expect("the node is live");
+        doc.store().core(index).ui_state()
+    };
+    assert!(control_state(&app).contains(UiState::FOCUS));
+    assert!(
+        !control_state(&app).contains(UiState::FOCUS_RING),
+        "pointer click focuses without showing the focus ring"
+    );
+
+    let space = SurfaceEvent::Key {
+        state: KeyState::Pressed,
+        event: KeyEvent::named(NamedKey::Space, PhysicalKey::Code(KeyCode::Space)),
+        modifiers: Modifiers::NONE,
+        timestamp: Timestamp::ORIGIN,
+    };
+    app.deliver_to_first(space);
+    app.settle(4);
+
+    assert_eq!(clicks.get(), 2);
+    assert!(
+        control_state(&app).contains(UiState::FOCUS_RING),
+        "activating with Space should make the focus ring visible"
+    );
+}
