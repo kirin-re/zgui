@@ -29,15 +29,21 @@ impl HitChain {
         let Some(mut index) = store.index_of(node) else {
             return Self::default();
         };
+        let mut reached_document = false;
         loop {
             let record = store.core(index);
-            if record.kind() == zgui_dom::NodeKind::Element {
-                path.push(record.key());
+            match record.kind() {
+                zgui_dom::NodeKind::Element => path.push(record.key()),
+                zgui_dom::NodeKind::Document => reached_document = true,
+                _ => {}
             }
             match record.parent() {
                 Some(parent) => index = parent,
                 None => break,
             }
+        }
+        if !reached_document {
+            return Self::default();
         }
         path.reverse();
         Self { path }
@@ -149,6 +155,19 @@ mod tests {
             .edit(&zgui_dom::EverythingMatters, |edit| edit.remove(index))
             .expect("not poisoned");
         zgui_dom::arena::recycle::end_frame(&mut document);
+
+        assert!(HitChain::to_root(document.store(), leaf).is_empty());
+    }
+
+    #[test]
+    fn a_chain_to_a_detached_subtree_is_empty() {
+        let (document, [_, middle, leaf, _]) = nested();
+        let middle_index = document.store().index_of(middle).expect("a live node");
+        document
+            .edit(&zgui_dom::EverythingMatters, |edit| {
+                edit.remove(middle_index)
+            })
+            .expect("not poisoned");
 
         assert!(HitChain::to_root(document.store(), leaf).is_empty());
     }
