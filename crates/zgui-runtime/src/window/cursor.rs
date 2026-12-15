@@ -31,10 +31,10 @@ impl Window {
     /// keeps the call off the frames where nothing moved.
     pub(crate) fn update_cursor(&mut self) -> bool {
         let wanted = self.wanted_cursor();
-        if self.cursor == wanted {
+        if self.cursor == Some(wanted) {
             return false;
         }
-        self.cursor = wanted;
+        self.cursor = Some(wanted);
         self.handle.set_cursor(wanted);
         true
     }

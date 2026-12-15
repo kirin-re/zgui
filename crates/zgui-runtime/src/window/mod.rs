@@ -598,7 +598,9 @@ pub struct Window {
     /// Held so that a frame asking for the cursor it is already showing asks the windowing system
     /// for nothing. The pointer sits still over one element for most of a session, so the answer is
     /// the same on nearly every frame.
-    cursor: zgui_platform::CursorStyle,
+    /// Last cursor shape pushed to the window handle, or `None` when the pointer newly entered
+    /// or has not yet stated a shape for this surface.
+    cursor: Option<zgui_platform::CursorStyle>,
     /// The document revision the last completed frame serviced.
     ///
     /// The reactive flush is thread-wide, so a frame in *another* window runs effects that write
@@ -873,7 +875,7 @@ impl Window {
             published_focus: None,
             serviced_revision: Cell::new(0),
             handle,
-            cursor: zgui_platform::CursorStyle::Default,
+            cursor: None,
         }
     }
 

@@ -112,6 +112,36 @@ fn an_unmoved_pointer_costs_no_call_into_the_windowing_system() {
     );
 }
 
+#[test]
+fn pointer_enter_resets_default_cursor_even_when_already_default() {
+    let mut harness = support::app(CSS, move |cx: &mut zgui_view::BuildCx<'_>| {
+        use zgui_view::{IntoView, View};
+        let view = zgui_elements::r#box()
+            .child(zgui_elements::r#box().class("plain"))
+            .into_view();
+        Box::new(view.build(cx)) as Box<dyn zgui_view::Anchor>
+    });
+    harness.settle(8);
+    let before = harness.platform().offscreens()[0].cursor_log().len();
+
+    harness.deliver_to_first(SurfaceEvent::Pointer {
+        event: PointerEvent::mouse(Point::new(CssPx(250.0), CssPx(20.0))),
+        action: PointerAction::Entered,
+        modifiers: Modifiers::NONE,
+        timestamp: Timestamp::ORIGIN,
+    });
+    harness.settle(4);
+    harness.advance(FRAME);
+    harness.settle(4);
+
+    assert_eq!(
+        harness.platform().offscreens()[0].cursor_log().len(),
+        before + 1,
+        "entering the surface must push the default cursor to replace any previous client's shape",
+    );
+    assert_eq!(shown(&harness), Some(CursorStyle::Default));
+}
+
 // ---- caret-color ------------------------------------------------------------------------------
 
 /// A field whose caret is a colour of its own, and one whose caret follows its text.

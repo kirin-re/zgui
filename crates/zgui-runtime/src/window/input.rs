@@ -171,6 +171,14 @@ impl Window {
                 self.text_clicks.forget();
             }
             SurfaceEvent::Pointer {
+                action: zgui_vocab::PointerAction::Entered,
+                ..
+            } => {
+                // On Wayland, entering a surface leaves the previous client's cursor shape active
+                // until this surface explicitly states one, even when the wanted shape is Default.
+                self.cursor = None;
+            }
+            SurfaceEvent::Pointer {
                 action: zgui_vocab::PointerAction::Pressed,
                 ..
             } => self.focus_modality = zgui_input::FocusSource::Pointer,
