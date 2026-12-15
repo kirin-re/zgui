@@ -170,6 +170,15 @@ pub fn instance_descriptor(backends: wgpu::Backends) -> wgpu::InstanceDescriptor
     wgpu::InstanceDescriptor {
         backends,
         flags: instance_flags(),
+        backend_options: wgpu::BackendOptions {
+            dx12: wgpu::Dx12BackendOptions {
+                // DirectComposition visual swapchains are required for DX12 surfaces to advertise
+                // premultiplied alpha modes for transparent windows.
+                presentation_system: wgpu::Dx12SwapchainKind::DxgiFromVisual,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
         ..wgpu::InstanceDescriptor::new_without_display_handle()
     }
 }
